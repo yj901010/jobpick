@@ -2,6 +2,9 @@ node_modules/
 dist/
 .sites-runtime/
 .env*
+!.env.example
+supabase/.temp/
+supabase/.branches/
 .dev.vars*
 .wrangler/
 *.log

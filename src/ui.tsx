@@ -13,7 +13,13 @@ import {
   Building2,
   Carrot,
 } from 'lucide-react'
-import { closing, shortDate, type Job, type Tracking } from './model'
+import {
+  closing,
+  completedItems,
+  shortDate,
+  type Job,
+  type Tracking,
+} from './model'
 
 export function Logo({ job: j }: { job: Job }) {
   const icons: Record<string, ReactNode> = {
@@ -200,6 +206,7 @@ export function Card({
   now: number
 }) {
   const buttons = actions(j, mark, change, now)
+  const completed = completedItems(j, mark).length
   const status = closing(j, now)
   return (
     <article className={'job-card' + (status.expired ? ' expired' : '')}>
@@ -239,10 +246,10 @@ export function Card({
         {j.tags.slice(0, status.pending ? 2 : 3).map((t) => (
           <span key={t}>{t}</span>
         ))}
-        {!!mark.done?.length && (
+        {completed > 0 && (
           <span className="progressTag">
             <Check size={14} />
-            준비 {mark.done.length}/{j.steps.length + j.docs.length}
+            준비 {completed}/{j.steps.length + j.docs.length}
           </span>
         )}
       </div>

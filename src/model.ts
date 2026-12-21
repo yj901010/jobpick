@@ -6,6 +6,7 @@ export interface Job {
   logo?: string
   title: string
   original?: string
+  checkedOn?: string
   region: string
   contract: string
   career: string
@@ -25,6 +26,7 @@ export interface Job {
   docs: string[]
   steps: string[]
   custom?: boolean
+  archived?: boolean
 }
 export type Tracking = {
   saved?: boolean
@@ -57,6 +59,16 @@ export const kstDate = (now: number) =>
   new Date(now + 9 * 3600000).toISOString().slice(0, 10)
 const day = (d: string) => Date.parse(d + 'T00:00:00+09:00')
 export function closing(job: Job, now: number) {
+  if (job.archived)
+    return {
+      diff: Infinity,
+      expired: true,
+      urgent: false,
+      rank: Infinity,
+      label: '게시 종료',
+      pending: false,
+    }
+  const pending = !!job.start && now < Date.parse(job.start + '+09:00')
   if (!job.close)
     return {
       diff: Infinity,
@@ -64,7 +76,7 @@ export function closing(job: Job, now: number) {
       urgent: false,
       rank: Infinity,
       label: job.rolling ? '상시채용' : '마감일 미정',
-      pending: false,
+      pending,
     }
   const diff = (day(job.close) - day(kstDate(now))) / 86400000
   // Date-only listings keep their precision. Never display an assumed closing time.
@@ -72,7 +84,6 @@ export function closing(job: Job, now: number) {
     ? Date.parse(job.close + 'T' + job.time + ':00+09:00')
     : day(job.close) + 86400000 - 1
   const expired = job.time ? now >= rank : diff < 0
-  const pending = !!job.start && now < Date.parse(job.start + '+09:00')
   return {
     diff,
     expired,
@@ -160,4 +171,12 @@ export function toggleItem(values: string[], item: string) {
   return values.includes(item)
     ? values.filter((v) => v !== item)
     : [...values, item]
+}
+
+export function completedItems(job: Job, mark: Tracking) {
+  const keys = new Set([
+    ...job.docs.map((doc) => 'doc|' + doc),
+    ...job.steps.map((step) => 'tip|' + step),
+  ])
+  return (mark.done ?? []).filter((item) => keys.has(item))
 }

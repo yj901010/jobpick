@@ -10,7 +10,14 @@ import {
   Trash2,
 } from 'lucide-react'
 import { actions, Deadline, Logo, Modal, type MarkFn } from './ui'
-import { closing, httpUrl, toggleItem, type Job, type Tracking } from './model'
+import {
+  closing,
+  completedItems,
+  httpUrl,
+  toggleItem,
+  type Job,
+  type Tracking,
+} from './model'
 
 export function Detail({
   job: j,
@@ -33,7 +40,7 @@ export function Detail({
   const [confirm, setConfirm] = useState(false)
   const { save, apply } = actions(j, mark, change, now)
   const content = useRef<HTMLDivElement>(null)
-  const done = mark.done || [],
+  const done = completedItems(j, mark),
     total = j.docs.length + j.steps.length
   const nav = ['공고 요약', '전형 일정', '지원 준비']
   function list(items: string[], category: string) {
@@ -152,8 +159,9 @@ export function Detail({
                   </a>
                 ))}
                 <p className="muted">
-                  2026년 12월 21일에 확인한 공고 요약입니다. 최종 지원 자격과
-                  변경 사항은 원문에서 확인하세요.
+                  {j.checkedOn &&
+                    '공고 확인일 ' + j.checkedOn.replaceAll('-', '.') + ' · '}
+                  최종 지원 자격과 변경 사항은 원문에서 확인하세요.
                 </p>
               </section>
             )}

@@ -9,13 +9,13 @@ import {
   Clock3,
   FolderOpen,
   Plus,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   X,
   SearchX,
 } from 'lucide-react'
-import { publicJobs } from './publicJobs'
-import { privateJobs } from './privateJobs'
+import { useCatalog } from './useCatalog'
 import {
   type Job,
   type Tracking,
@@ -51,13 +51,16 @@ function App() {
   const [warning, warn] = useState(false)
   const [page, setPage] = useState<Page>('all')
   const [panel, show] = useState<'detail' | 'filters' | 'form' | null>(null)
-  const [selected, select] = useState<Job>()
+  const [selection, select] = useState<Job>()
   const [f, setF] = useState<Filter>(defaults)
   const [now, setTime] = useState(Date.now)
   const [message, setMessage] = useState('')
   const timer = useRef(0)
   const { marks, added } = data
-  const all = [...publicJobs, ...privateJobs, ...added]
+  const { jobs, status, fetchedAt, refresh } = useCatalog(marks)
+  const firstLoad = status === 'loading' && !fetchedAt
+  const all = [...(firstLoad ? [] : jobs), ...added]
+  const selected = all.find((j) => j.id === selection?.id) ?? selection
   const open = all.filter((j) => !closing(j, now).expired)
   const urgent = open.filter((j) => closing(j, now).urgent)
   const applied = all.filter((j) => marks[j.id]?.applied)
@@ -219,6 +222,19 @@ function App() {
             alt=""
           />
         </div>
+        {status === 'failed' && (
+          <div className="feed-warning" role="alert">
+            <span>
+              공고를 새로 불러오지 못했어요.{' '}
+              {fetchedAt
+                ? '마지막으로 받은 목록을 표시해요.'
+                : '예시 공고를 표시해요.'}
+            </span>
+            <button onClick={refresh}>
+              <RefreshCw size={15} /> 다시 시도
+            </button>
+          </div>
+        )}
         {warning && (
           <p role="alert" className="warning">
             이 브라우저에서 저장할 수 없어요. 새로고침하면 변경 내용이 사라질 수
@@ -298,7 +314,11 @@ function App() {
             </button>
           </div>
         )}
-        {result.length ? (
+        {firstLoad && page === 'all' && !result.length ? (
+          <div className="empty" role="status">
+            공고를 불러오고 있어요.
+          </div>
+        ) : result.length ? (
           <div className="cards">
             {result.map((j) => (
               <Card
@@ -352,8 +372,26 @@ function App() {
           </div>
         )}
         <footer>
-          공고 확인일 2026.12.21 <span>·</span> 한국 시간 기준 <span>·</span>{' '}
-          관심·지원 기록은 이 브라우저에 저장돼요.
+          <div className="feed-status" role="status">
+            {status === 'loading'
+              ? '공고 불러오는 중'
+              : fetchedAt
+                ? '목록을 불러온 시각 ' +
+                  new Date(fetchedAt).toLocaleString('ko-KR', {
+                    timeZone: 'Asia/Seoul',
+                    month: 'numeric',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : '예시 공고 · 2026.12.21 기준'}
+            {status !== 'sample' && (
+              <button onClick={refresh} disabled={status === 'loading'}>
+                <RefreshCw size={15} /> 새로고침
+              </button>
+            )}
+          </div>
+          한국 시간 기준 <span>·</span> 관심·지원 기록은 이 브라우저에 저장돼요.
         </footer>
       </main>
       {panel === 'detail' && selected && (
